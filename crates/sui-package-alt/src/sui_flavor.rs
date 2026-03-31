@@ -26,6 +26,11 @@ const FLAVOR: &str = "sui";
 pub struct SuiFlavor;
 
 impl SuiFlavor {
+    /// Create a new `SuiFlavor` instance.
+    pub fn new() -> Self {
+        Self
+    }
+
     /// A map between system package names in the old style (capitalized) to the new naming style
     /// (lowercase).
     fn system_deps_by_name() -> BTreeMap<String, SystemDepName> {
@@ -56,7 +61,7 @@ pub struct PublishedMetadata {
 }
 
 impl MoveFlavor for SuiFlavor {
-    fn name() -> String {
+    fn name(&self) -> String {
         FLAVOR.to_string()
     }
 
@@ -66,13 +71,16 @@ impl MoveFlavor for SuiFlavor {
 
     type PackageMetadata = (); // TODO
 
-    fn default_environments() -> IndexMap<EnvironmentName, EnvironmentID> {
+    fn default_environments(&self) -> IndexMap<EnvironmentName, EnvironmentID> {
         let testnet = testnet_environment();
         let mainnet = mainnet_environment();
         IndexMap::from([(testnet.name, testnet.id), (mainnet.name, mainnet.id)])
     }
 
-    fn implicit_dependencies(_: &EnvironmentID) -> BTreeMap<PackageName, ReplacementDependency> {
+    async fn implicit_dependencies(
+        &self,
+        _: &EnvironmentID,
+    ) -> BTreeMap<PackageName, ReplacementDependency> {
         BTreeMap::from([
             (
                 PackageName::new("sui").expect("sui is a valid identifier"),
@@ -85,7 +93,10 @@ impl MoveFlavor for SuiFlavor {
         ])
     }
 
-    fn system_deps(_: &EnvironmentID) -> BTreeMap<SystemDepName, LockfileDependencyInfo> {
+    async fn system_deps(
+        &self,
+        _: &EnvironmentID,
+    ) -> BTreeMap<SystemDepName, LockfileDependencyInfo> {
         let mut deps = BTreeMap::new();
         let deps_to_skip = ["DeepBook".into()];
 
@@ -119,7 +130,7 @@ impl MoveFlavor for SuiFlavor {
         deps
     }
 
-    fn validate_manifest(manifest: &ParsedManifest) -> Result<(), String> {
+    fn validate_manifest(&self, manifest: &ParsedManifest) -> Result<(), String> {
         validate_modern_manifest_does_not_use_legacy_system_names(manifest)?;
         if manifest.package.edition == Some(Edition::DEVELOPMENT) {
             Err(Edition::DEVELOPMENT.unknown_edition_error().to_string())
@@ -128,7 +139,7 @@ impl MoveFlavor for SuiFlavor {
         }
     }
 
-    fn is_system_address(address: &move_package_alt::schema::OriginalID) -> bool {
+    fn is_system_address(&self, address: &move_package_alt::schema::OriginalID) -> bool {
         is_system_package(address.0)
     }
 }
