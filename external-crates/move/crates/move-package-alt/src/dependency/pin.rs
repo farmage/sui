@@ -248,12 +248,11 @@ impl Pinned {
                 relative_path_from_root_package: loc.local.to_path_buf().clean(),
             })),
             LockfileDependencyInfo::OnChain(_) => {
-                let addresses =
-                    pin.address_override
-                        .as_ref()
-                        .ok_or_else(|| PackageError::OnChainDepMissingAddress {
-                            name: "unknown".to_string(),
-                        })?;
+                let addresses = pin.address_override.as_ref().ok_or_else(|| {
+                    PackageError::OnChainDepMissingAddress {
+                        name: "unknown".to_string(),
+                    }
+                })?;
                 Ok(Pinned::OnChain(PinnedOnChainDependency {
                     chain_id: chain_id.clone(),
                     published_at: addresses.published_at.clone(),
