@@ -76,14 +76,19 @@ impl Subscription {
         ctx: &Context<'_>,
         filter: Option<TransactionFilter>,
     ) -> Result<impl futures::Stream<Item = Result<Transaction, RpcError>>, RpcError> {
-        let package_store: Arc<PackageCache> = ctx.data::<Arc<PackageCache>>()?.clone();
+        let package_store = ctx.data::<Arc<StreamingPackageStore>>()?.clone();
         let limits: &Limits = ctx.data()?;
         let resolver_limits = limits.package_resolver();
-        let broadcaster: CheckpointBroadcaster = ctx.data::<CheckpointBroadcaster>()?.clone();
+        let broadcaster: &CheckpointBroadcaster = ctx.data()?;
+        let readiness = ctx.data::<Arc<SubscriptionReadiness>>()?.clone();
         let filter = filter.unwrap_or_default();
 
         Ok(async_stream::stream! {
-            let mut receiver = broadcaster.subscribe();
+            if let Err(e) = readiness.wait_for_ready().await {
+                yield Err(e.into());
+                return;
+            }
+            let mut receiver = broadcaster.resubscribe();
             loop {
                 match receiver.recv().await {
                     Ok(processed) => {
