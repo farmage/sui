@@ -3460,10 +3460,7 @@ mod test {
         // Store all blocks up to round 6 which should be enough to decide up to leader 4
         dag_builder.print();
         let blocks = dag_builder.blocks(1..=6);
-
-        for block in blocks {
-            core.dag_state.write().accept_block(block);
-        }
+        core.dag_state.write().accept_blocks(blocks);
 
         // Get all the committed sub dags up to round 10
         let sub_dags_and_commits = dag_builder.get_sub_dag_and_certified_commits(1..=10);
@@ -3477,13 +3474,17 @@ mod test {
         // Flush the DAG state to storage.
         core.dag_state.write().flush();
 
-        println!("Case 1. Provide no certified commits. No commit should happen.");
-
-        let last_commit = store
-            .read_last_commit()
-            .unwrap()
-            .expect("Last commit should be set");
-        assert_eq!(last_commit.reference().index, 4);
+        {
+            println!("Case 1. Provide no certified commits. No commit should happen.");
+            // Now try to commit up to the latest leader (round = 4). Do not provide any certified commits.
+            let committed_sub_dags = core.try_commit(vec![]).unwrap();
+            assert!(committed_sub_dags.is_empty());
+            let last_commit = store
+                .read_last_commit()
+                .unwrap()
+                .expect("Last commit should be set");
+            assert_eq!(last_commit.reference().index, 4);
+        }
 
         println!(
             "Case 2. Provide certified commits that before and after the last committed round and also there are additional blocks so can run the direct decide rule as well."
@@ -3497,8 +3498,8 @@ mod test {
             .map(|(_, c)| c.clone())
             .collect::<Vec<_>>();
 
-        // Now only add the blocks of rounds 8..=12. The blocks up to round 7 should be accepted via the certified commits processing.
-        let blocks = dag_builder.blocks(8..=12);
+        // Now only add the blocks of rounds 7..=12.
+        let blocks = dag_builder.blocks(7..=12);
         for block in blocks {
             core.dag_state.write().accept_block(block);
         }
