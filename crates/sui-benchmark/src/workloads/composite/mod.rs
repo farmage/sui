@@ -29,7 +29,7 @@ use async_trait::async_trait;
 use futures::future::join_all;
 use operations::{InitRequirement, Operation, OperationResources, ResourceRequest};
 use rand::Rng;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -455,6 +455,9 @@ struct AliasState {
     address_aliases_id: ObjectID,
     address_aliases_initial_shared_version: SequenceNumber,
     cycle_state: AliasRevokeCycleState,
+    /// Alias-signed tx digests that saw a retriable response before revocation and must
+    /// be observed finishing before we continue into the revoke / post-revoke probe.
+    in_flight_pre_revoke_alias_txs: HashSet<TransactionDigest>,
 }
 
 #[derive(Clone, Copy)]
@@ -733,6 +736,36 @@ impl CompositePayload {
     /// Polls for pending alias checkpoint confirmations and returns true if
     /// an alias tx should be generated this batch.
     async fn advance_alias_state(&mut self) -> bool {
+        let pending_pre_revoke_alias_txs = self
+            .alias_state
+            .as_ref()
+            .map(|alias_state| {
+                alias_state
+                    .in_flight_pre_revoke_alias_txs
+                    .iter()
+                    .copied()
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        if !pending_pre_revoke_alias_txs.is_empty() {
+            let checkpointed = join_all(
+                pending_pre_revoke_alias_txs
+                    .iter()
+                    .map(|digest| self.fullnode_proxies[0].is_transaction_checkpointed(digest)),
+            )
+            .await;
+            if let Some(alias_state) = self.alias_state.as_mut() {
+                for (digest, checkpointed) in
+                    pending_pre_revoke_alias_txs.into_iter().zip(checkpointed)
+                {
+                    if checkpointed.unwrap_or(false) {
+                        info!("Pre-revoke alias tx {digest} drained after retriable response");
+                        alias_state.in_flight_pre_revoke_alias_txs.remove(&digest);
+                    }
+                }
+            }
+        }
+
         let Some(ref mut alias_state) = self.alias_state else {
             return false;
         };
@@ -771,11 +804,14 @@ impl CompositePayload {
         match &alias_state.cycle_state {
             AliasRevokeCycleState::Active {
                 successful_alias_txs,
-            } if *successful_alias_txs >= self.config.alias_txs_before_revoke => true,
+            } if *successful_alias_txs >= self.config.alias_txs_before_revoke => {
+                alias_state.in_flight_pre_revoke_alias_txs.is_empty()
+            }
             AliasRevokeCycleState::Active { .. } => {
                 rng.gen_bool(self.config.alias_tx_probability as f64)
             }
-            AliasRevokeCycleState::Revoked | AliasRevokeCycleState::NeedAdd => true,
+            AliasRevokeCycleState::Revoked => alias_state.in_flight_pre_revoke_alias_txs.is_empty(),
+            AliasRevokeCycleState::NeedAdd => true,
             _ => false,
         }
     }
@@ -857,6 +893,7 @@ impl CompositePayload {
             }
 
             (BatchTxKind::AliasSigned, BatchedTransactionStatus::Success { effects }) => {
+                alias_state.in_flight_pre_revoke_alias_txs.remove(&digest);
                 if effects.is_ok()
                     && let AliasRevokeCycleState::Active {
                         ref mut successful_alias_txs,
@@ -866,7 +903,14 @@ impl CompositePayload {
                 }
                 false
             }
-            (BatchTxKind::AliasSigned, _) => false,
+            (BatchTxKind::AliasSigned, BatchedTransactionStatus::RetriableFailure { .. }) => {
+                alias_state.in_flight_pre_revoke_alias_txs.insert(digest);
+                false
+            }
+            (BatchTxKind::AliasSigned, _) => {
+                alias_state.in_flight_pre_revoke_alias_txs.remove(&digest);
+                false
+            }
 
             (BatchTxKind::Normal, _) => unreachable!("Normal txs should not reach this function"),
         }
@@ -1862,6 +1906,7 @@ impl Workload<dyn Payload> for CompositeWorkload {
                         address_aliases_id: *aliases_id,
                         address_aliases_initial_shared_version: *aliases_isv,
                         cycle_state: AliasRevokeCycleState::NeedAdd,
+                        in_flight_pre_revoke_alias_txs: HashSet::new(),
                     },
                 );
             payloads.push(Box::new(CompositePayload {
