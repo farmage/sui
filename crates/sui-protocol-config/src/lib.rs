@@ -4823,7 +4823,6 @@ impl ProtocolConfig {
                     }
                     cfg.feature_flags
                         .early_return_receive_object_mismatched_type = true;
-                    cfg.feature_flags.limit_groth16_pvk_inputs = true;
                 }
                 122 => {
                     // Enable bulletproofs range proofs on devnet
@@ -4832,6 +4831,7 @@ impl ProtocolConfig {
                     if chain != Chain::Mainnet && chain != Chain::Testnet {
                         cfg.feature_flags.enable_verify_bulletproofs_ristretto255 = true;
                     }
+                    cfg.feature_flags.limit_groth16_pvk_inputs = true;
                 }
                 // Use this template when making changes:
                 //
