@@ -1550,6 +1550,16 @@ mod test {
     #[sim_test(config = "test_config()")]
     async fn test_composite_workload() {
         sui_protocol_config::ProtocolConfig::poison_get_for_min_version();
+
+        // Delay 1% of transactions by 0-1s to create adversarial execution ordering.
+        // This surfaces races between settlement and coin-reservation transactions.
+        register_fail_point_async("transaction_execution_delay", move || async move {
+            if thread_rng().gen_range(0..100u64) == 0 {
+                let delay = thread_rng().gen_range(0..1000u64);
+                tokio::time::sleep(Duration::from_millis(delay)).await;
+            }
+        });
+
         let test_cluster = build_test_cluster(4, 10000, 1).await;
 
         let protocol_config = sui_protocol_config::ProtocolConfig::get_for_version(
