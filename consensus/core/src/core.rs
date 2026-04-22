@@ -39,13 +39,14 @@ use crate::{
     block_manager::BlockManager,
     commit::{
         CertifiedCommit, CertifiedCommits, CommitAPI, CommitIndex, CommittedSubDag, DecidedLeader,
-        Decision,
+        Decision, load_committed_subdag_from_store,
     },
     commit_observer::CommitObserver,
     context::Context,
     dag_state::DagState,
     error::{ConsensusError, ConsensusResult},
     leader_schedule::LeaderSchedule,
+    leader_schedule_v3::LeaderScheduleV3,
     round_tracker::RoundTracker,
     stake_aggregator::{QuorumThreshold, StakeAggregator},
     transaction::TransactionConsumer,
@@ -91,6 +92,9 @@ pub(crate) struct Core {
     /// The consensus leader schedule to be used to resolve the leader for a
     /// given round.
     leader_schedule: Arc<LeaderSchedule>,
+    /// Sliding-window leader scorer (v3). Currently write-only: fed with every
+    /// committed sub-dag when `enable_v3` is set; output is not yet consumed.
+    leader_schedule_v3: Option<LeaderScheduleV3>,
     /// The commit observer is responsible for observing the commits and collecting
     /// + sending subdags over the consensus output channel.
     commit_observer: CommitObserver,
@@ -132,6 +136,13 @@ impl Core {
     ) -> Self {
         let last_decided_leader = dag_state.read().last_commit_leader();
         let number_of_leaders = context.protocol_config.num_leaders_per_round().unwrap_or(1);
+
+        let leader_schedule_v3 = if context.protocol_config.enable_v3() {
+            Some(new_leader_schedule_v3(context.clone(), dag_state.clone()))
+        } else {
+            None
+        };
+
         let committer = UniversalCommitterBuilder::new(
             context.clone(),
             leader_schedule.clone(),
@@ -180,6 +191,7 @@ impl Core {
             last_included_ancestors,
             last_decided_leader,
             leader_schedule,
+            leader_schedule_v3,
             transaction_consumer,
             transaction_vote_tracker,
             block_manager,
@@ -935,6 +947,13 @@ impl Core {
         self.transaction_consumer
             .notify_own_blocks_status(committed_block_refs, self.dag_state.read().gc_round());
 
+        if let Some(schedule) = self.leader_schedule_v3.as_mut() {
+            for sub_dag in &committed_sub_dags {
+                schedule.add_commit(sub_dag.clone());
+            }
+            schedule.select_next_commit_leaders();
+        }
+
         Ok(committed_sub_dags)
     }
 
@@ -1312,6 +1331,37 @@ impl Core {
     fn last_proposed_block(&self) -> VerifiedBlock {
         self.dag_state.read().get_last_proposed_block()
     }
+}
+
+/// Constructs a `LeaderScheduleV3` anchored to `dag_state`'s last persisted
+/// commit. When there are persisted commits, replays the last
+/// `LeaderScheduleV3::replay_length` committed sub-dags from storage so the
+/// running window is populated at startup.
+fn new_leader_schedule_v3(
+    context: Arc<Context>,
+    dag_state: Arc<RwLock<DagState>>,
+) -> LeaderScheduleV3 {
+    let committee_size = context.committee.size();
+    let last_commit_index = dag_state.read().last_commit_index();
+    if last_commit_index == 0 {
+        return LeaderScheduleV3::new(context, 1, vec![0; committee_size]);
+    }
+
+    let replay_count = LeaderScheduleV3::replay_length(&context);
+    let replay_start = (last_commit_index + 1).saturating_sub(replay_count).max(1);
+    // Anchor v3 at `replay_start` so the first replayed commit's index lines
+    // up with the internal `next_commit_index` assertion in `add_commit`.
+    let mut leader_schedule =
+        LeaderScheduleV3::new(context.clone(), replay_start, vec![0; committee_size]);
+    let store = dag_state.read().store();
+    let commits = store
+        .scan_commits((replay_start..=last_commit_index).into())
+        .expect("Failed to scan commits from storage");
+    for commit in commits {
+        let subdag = load_committed_subdag_from_store(store.as_ref(), commit);
+        leader_schedule.add_commit(subdag);
+    }
+    leader_schedule
 }
 
 /// Senders of signals from Core, for outputs and events (ex new block produced).
