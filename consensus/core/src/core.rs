@@ -14,7 +14,6 @@ use consensus_config::{AuthorityIndex, ProtocolKeyPair};
 use consensus_config::{Stake, local_committee_and_keys};
 use consensus_types::block::{BlockRef, BlockTimestampMs, Round};
 use itertools::Itertools as _;
-use mysten_common::ZipDebugEqIteratorExt as _;
 #[cfg(test)]
 use mysten_metrics::monitored_mpsc::UnboundedReceiver;
 use mysten_metrics::monitored_scope;
@@ -40,12 +39,13 @@ use crate::{
     block_manager::BlockManager,
     commit::{
         CertifiedCommit, CertifiedCommits, CommitAPI, CommitIndex, CommittedSubDag, DecidedLeader,
-        Decision, load_committed_subdag_from_store,
+        Decision, TrustedCommit, load_committed_subdag_from_store,
     },
     commit_observer::CommitObserver,
     context::Context,
     dag_state::DagState,
     error::{ConsensusError, ConsensusResult},
+    flex_committer::FlexCommitter,
     leader_schedule::LeaderSchedule,
     leader_schedule_v3::LeaderScheduleV3,
     round_tracker::RoundTracker,
@@ -99,6 +99,10 @@ pub(crate) struct Core {
     /// The commit observer is responsible for observing the commits and collecting
     /// + sending subdags over the consensus output channel.
     commit_observer: CommitObserver,
+    /// The v3 commit pipeline helper. Set when `enable_v3` is on. Today only
+    /// its `post_process` hook is used by `process_certified_commits`; the local
+    /// decision rule via `try_commit` will move here as v3 matures.
+    flex_committer: Option<FlexCommitter>,
     /// Sender of outgoing signals from Core.
     signals: CoreSignals,
     /// The keypair to be used for block signing
@@ -140,6 +144,12 @@ impl Core {
 
         let leader_schedule_v3 = if context.protocol_config.enable_v3() {
             Some(new_leader_schedule_v3(context.clone(), dag_state.clone()))
+        } else {
+            None
+        };
+
+        let flex_committer = if context.protocol_config.enable_v3() {
+            Some(FlexCommitter::new(dag_state.clone()))
         } else {
             None
         };
@@ -199,6 +209,7 @@ impl Core {
             propagation_delay: 0,
             committer,
             commit_observer,
+            flex_committer,
             signals,
             block_signer,
             dag_state,
@@ -938,7 +949,7 @@ impl Core {
             // TODO: refcount subdags
             let subdags = self
                 .commit_observer
-                .handle_commit(sequenced_leaders, local)?;
+                .handle_committed_leaders(sequenced_leaders, local)?;
 
             // Try to unsuspend blocks if gc_round has advanced.
             self.block_manager
@@ -973,45 +984,6 @@ impl Core {
         Ok(committed_sub_dags)
     }
 
-    // Refreshes the leader schedule if a change is triggered by the current
-    // commit index, and returns the number of commits allowed before the next
-    // schedule update. Post-condition: the returned value is > 0.
-    fn refresh_leader_schedule(&mut self) -> usize {
-        // LeaderSchedule has a limit to how many sequenced leaders can be committed
-        // before a change is triggered. Calling into leader schedule will get you
-        // how many commits till next leader change. Callers should loop back and
-        // recalculate any discarded leaders with the new schedule.
-        let mut commits_until_update = self
-            .leader_schedule
-            .commits_until_leader_schedule_update(self.dag_state.clone());
-
-        if commits_until_update == 0 {
-            let last_commit_index = self.dag_state.read().last_commit_index();
-
-            tracing::info!("Leader schedule change triggered at commit index {last_commit_index}");
-
-            self.leader_schedule
-                .update_leader_schedule_v2(&self.dag_state);
-
-            let propagation_scores = self
-                .leader_schedule
-                .leader_swap_table
-                .read()
-                .reputation_scores
-                .clone();
-            self.ancestor_state_manager
-                .set_propagation_scores(propagation_scores);
-
-            commits_until_update = self
-                .leader_schedule
-                .commits_until_leader_schedule_update(self.dag_state.clone());
-
-            fail_point!("consensus-after-leader-schedule-change");
-        }
-        assert!(commits_until_update > 0);
-        commits_until_update
-    }
-
     // Processes certified commits that have been synced from peers. Each commit
     // is already quorum-certified, so the decision rule is skipped and the
     // corresponding leaders and sub dags are committed directly. Blocks for the
@@ -1022,6 +994,10 @@ impl Core {
         &mut self,
         certified_commits: Vec<CertifiedCommit>,
     ) -> ConsensusResult<Vec<CommittedSubDag>> {
+        if certified_commits.is_empty() {
+            return Ok(vec![]);
+        }
+
         let _s = self
             .context
             .metrics
@@ -1029,71 +1005,40 @@ impl Core {
             .scope_processing_time
             .with_label_values(&["Core::process_certified_commits"])
             .start_timer();
-
-        if certified_commits.is_empty() {
-            return Ok(vec![]);
-        }
         info!(
-            "Processing synced commits: {:?}",
+            "Processing certified commits: {:?}",
             certified_commits
                 .iter()
                 .map(|c| (c.index(), c.leader()))
                 .collect::<Vec<_>>()
         );
 
-        let certified_leaders = certified_commits
-            .iter()
-            .map(|commit| {
-                let leader = commit.blocks().last().expect("Certified commit should have at least one block");
-                assert_eq!(leader.reference(), commit.leader(), "Last block of the committed sub dag should have the same digest as the leader of the commit");
-                leader.clone()
-            })
-            .collect::<Vec<_>>();
-        self.last_decided_leader = certified_leaders.last().unwrap().slot();
-        self.context
-            .metrics
-            .node_metrics
-            .last_decided_leader_round
-            .set(self.last_decided_leader.round as i64);
-
-        // Only accept blocks for the certified commits that we are certain to sequence.
-        // This ensures that only blocks corresponding to committed certified commits are flushed to disk.
-        // Blocks from non-committed certified commits will not be flushed, preventing issues during crash-recovery.
-        // This avoids scenarios where accepting and flushing blocks of non-committed certified commits could lead to
-        // premature commit rule execution. Due to GC, this could cause a panic if the commit rule tries to access
-        // missing causal history from blocks of certified commits.
-        let blocks = certified_commits
-            .iter()
-            .flat_map(|c| c.blocks())
-            .cloned()
-            .collect::<Vec<_>>();
-        self.accept_committed_blocks(blocks);
-
-        tracing::info!(
-            "Committing {} certified leaders: {}",
-            certified_leaders.len(),
-            certified_leaders
-                .iter()
-                .map(|b| b.reference().to_string())
-                .join(","),
+        assert!(
+            self.flex_committer.is_some(),
+            "FlexCommitter must be initialized on the v3 path"
         );
 
-        let committed_sub_dags = self
-            .commit_observer
-            .handle_commit(certified_leaders, false)?;
+        let num_certified = certified_commits.len();
+        let mut subdags = Vec::with_capacity(num_certified);
+        for cert in certified_commits {
+            // Accept blocks belonging to this commit before building its sub dag — the
+            // sub dag is reconstructed by reading the commit's blocks from DagState.
+            // Accepting per commit (rather than up front) keeps the read-after-write
+            // coupling local and obvious.
+            self.accept_committed_blocks(cert.blocks().to_vec());
 
-        fail_point!("consensus-after-handle-commit");
+            let commit: TrustedCommit = (*cert).clone();
+            // Mark every block in the commit as committed in DagState. Mirrors
+            // what the Linearizer does on the non-v3 path via `set_committed`.
+            self.flex_committer
+                .as_ref()
+                .unwrap()
+                .post_process(&commit);
+            let subdag = self.commit_observer.handle_commit(commit.clone())?;
+            self.post_commit(commit, subdag.clone())?;
+            subdags.push(subdag);
 
-        // Sanity check: for commits that have been linearized using the certified commits, ensure that the same sub dag has been committed.
-        for (sub_dag, commit) in committed_sub_dags
-            .iter()
-            .zip_debug_eq(certified_commits.iter())
-        {
-            assert_eq!(
-                sub_dag.commit_ref,
-                commit.reference(),
-                "Certified commit has different reference than the committed sub dag"
-            );
+            fail_point!("consensus-after-handle-commit");
         }
 
         self.context
@@ -1101,11 +1046,9 @@ impl Core {
             .node_metrics
             .core_certified_commits_processed
             .with_label_values(&["committed"])
-            .inc_by(certified_commits.len() as u64);
+            .inc_by(num_certified as u64);
 
-        self.post_commit(&committed_sub_dags);
-
-        Ok(committed_sub_dags)
+        Ok(subdags)
     }
 
     // Runs the local commit decision rule on the current DAG and linearizes any
@@ -1121,78 +1064,92 @@ impl Core {
             .scope_processing_time
             .with_label_values(&["Core::try_commit"])
             .start_timer();
+        Ok(vec![])
 
-        let mut committed_sub_dags = Vec::new();
-        // TODO: Add optimization to abort early without quorum for a round.
-        loop {
-            let commits_until_update = self.refresh_leader_schedule();
+        // let mut committed_sub_dags = Vec::new();
+        // // TODO: Add optimization to abort early without quorum for a round.
+        // loop {
+        //     let commits_until_update = self.refresh_leader_schedule();
 
-            // TODO: limit commits by commits_until_update for efficiency, which may be needed when leader schedule length is reduced.
-            let mut decided_leaders = self.committer.try_decide(self.last_decided_leader);
-            // Truncate the decided leaders to fit the commit schedule limit.
-            if decided_leaders.len() >= commits_until_update {
-                let _ = decided_leaders.split_off(commits_until_update);
-            }
+        //     // TODO: limit commits by commits_until_update for efficiency, which may be needed when leader schedule length is reduced.
+        //     let mut decided_leaders = self.committer.try_decide(self.last_decided_leader);
+        //     // Truncate the decided leaders to fit the commit schedule limit.
+        //     if decided_leaders.len() >= commits_until_update {
+        //         let _ = decided_leaders.split_off(commits_until_update);
+        //     }
 
-            // If the decided leaders list is empty then just break the loop.
-            let Some(last_decided) = decided_leaders.last().cloned() else {
-                break;
-            };
+        //     // If the decided leaders list is empty then just break the loop.
+        //     let Some(last_decided) = decided_leaders.last().cloned() else {
+        //         break;
+        //     };
 
-            self.last_decided_leader = last_decided.slot();
-            self.context
-                .metrics
-                .node_metrics
-                .last_decided_leader_round
-                .set(self.last_decided_leader.round as i64);
+        //     self.last_decided_leader = last_decided.slot();
+        //     self.context
+        //         .metrics
+        //         .node_metrics
+        //         .last_decided_leader_round
+        //         .set(self.last_decided_leader.round as i64);
 
-            let sequenced_leaders = decided_leaders
-                .into_iter()
-                .filter_map(|leader| leader.into_committed_block())
-                .collect::<Vec<_>>();
-            // It's possible to reach this point as the decided leaders might all of them be "Skip" decisions. In this case there is no
-            // leader to commit and we should break the loop.
-            if sequenced_leaders.is_empty() {
-                break;
-            }
-            tracing::info!(
-                "Committing {} leaders: {}; {} commits before next leader schedule change",
-                sequenced_leaders.len(),
-                sequenced_leaders
-                    .iter()
-                    .map(|b| b.reference().to_string())
-                    .join(","),
-                commits_until_update,
-            );
+        //     let sequenced_leaders = decided_leaders
+        //         .into_iter()
+        //         .filter_map(|leader| leader.into_committed_block())
+        //         .collect::<Vec<_>>();
+        //     // It's possible to reach this point as the decided leaders might all of them be "Skip" decisions. In this case there is no
+        //     // leader to commit and we should break the loop.
+        //     if sequenced_leaders.is_empty() {
+        //         break;
+        //     }
+        //     tracing::info!(
+        //         "Committing {} leaders: {}; {} commits before next leader schedule change",
+        //         sequenced_leaders.len(),
+        //         sequenced_leaders
+        //             .iter()
+        //             .map(|b| b.reference().to_string())
+        //             .join(","),
+        //         commits_until_update,
+        //     );
 
-            // TODO: refcount subdags
-            let subdags = self
-                .commit_observer
-                .handle_commit(sequenced_leaders, true)?;
+        //     // TODO: refcount subdags
+        //     let subdags = self
+        //         .commit_observer
+        //         .handle_commit(sequenced_leaders, true)?;
 
-            committed_sub_dags.extend(subdags);
+        //     committed_sub_dags.extend(subdags);
 
-            fail_point!("consensus-after-handle-commit");
-        }
+        //     fail_point!("consensus-after-handle-commit");
+        // }
 
-        self.post_commit(&committed_sub_dags);
+        // self.post_commit(&committed_sub_dags);
 
-        Ok(committed_sub_dags)
+        // Ok(committed_sub_dags)
     }
 
-    // Post-processing shared by both commit paths: unsuspends any blocks that
-    // became eligible as gc_round advanced, and notifies the transaction
-    // consumer of any blocks authored by this node that were just committed.
-    fn post_commit(&mut self, committed_sub_dags: &[CommittedSubDag]) {
-        // It is good enough to try to unsuspend blocks once per try_commit() or process_certified_commits() call.
-        // Because unsuspended blocks do not get accepted until next Core::add_blocks() call.
+    // Post-processing for a single committed subdag on the v3 path: persists the
+    // commit, forwards to the finalizer, updates bookkeeping, unsuspends blocks,
+    // notifies the transaction consumer about own blocks, and feeds v3 leader
+    // scoring.
+    fn post_commit(
+        &mut self,
+        commit: TrustedCommit,
+        subdag: CommittedSubDag,
+    ) -> ConsensusResult<()> {
+        self.dag_state.write().add_commit(commit);
+
+        self.commit_observer.send_to_finalizer(subdag.clone())?;
+
+        self.last_decided_leader = subdag.leader.into();
+        self.context
+            .metrics
+            .node_metrics
+            .last_decided_leader_round
+            .set(self.last_decided_leader.round as i64);
+
         self.block_manager
             .try_unsuspend_blocks_for_latest_gc_round();
 
-        // Notify local transaction submitters about own blocks committed.
-        let committed_block_refs = committed_sub_dags
+        let committed_block_refs = subdag
+            .blocks
             .iter()
-            .flat_map(|sub_dag| sub_dag.blocks.iter())
             .filter_map(|block| {
                 (block.author() == self.context.own_index).then_some(block.reference())
             })
@@ -1201,11 +1158,18 @@ impl Core {
             .notify_own_blocks_status(committed_block_refs, self.dag_state.read().gc_round());
 
         if let Some(schedule) = self.leader_schedule_v3.as_mut() {
-            for sub_dag in committed_sub_dags {
-                schedule.add_commit(sub_dag.clone());
-            }
-            schedule.select_next_commit_leaders();
+            schedule.add_commit(subdag);
+            let next = schedule.select_next_commit_leaders();
+            debug!(
+                "Next v3 commit leaders: index={} min_round={} num={} allowed={:?}",
+                next.next_commit_index,
+                next.min_next_leader_round,
+                next.num_leaders,
+                next.allowed_leaders,
+            );
         }
+
+        Ok(())
     }
 
     pub(crate) fn get_missing_blocks(&self) -> BTreeSet<BlockRef> {

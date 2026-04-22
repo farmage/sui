@@ -6,28 +6,30 @@ use std::sync::Arc;
 use parking_lot::RwLock;
 
 use crate::{
-    commit::{CommittedSubDag, TrustedCommit},
-    context::Context,
+    commit::{CommitAPI, TrustedCommit},
     dag_state::DagState,
-    leader_schedule_v3::NextCommitLeaders,
 };
 
 pub(crate) struct FlexCommitter {
-    context: Arc<Context>,
     dag_state: Arc<RwLock<DagState>>,
 }
 
 impl FlexCommitter {
-    pub(crate) fn new(context: Arc<Context>, dag_state: Arc<RwLock<DagState>>) -> Self {
-        Self { context, dag_state }
+    pub(crate) fn new(dag_state: Arc<RwLock<DagState>>) -> Self {
+        Self { dag_state }
     }
 
-    pub(crate) fn try_commit(
-        &self,
-        _next_commit_leaders: NextCommitLeaders,
-    ) -> Option<(TrustedCommit, CommittedSubDag)> {
-        let _ = &self.context;
-        let _ = &self.dag_state;
-        todo!()
+    /// Marks each block referenced by `commit` as committed in DagState. Must be
+    /// called exactly once per commit (both on the v3 local decision path and on
+    /// the certified-sync path), before the commit is persisted by `Core::post_commit`.
+    pub(crate) fn post_process(&self, commit: &TrustedCommit) {
+        let mut dag_state = self.dag_state.write();
+        for block_ref in commit.blocks() {
+            assert!(
+                dag_state.set_committed(block_ref),
+                "Block {:?} attempted to be committed twice",
+                block_ref
+            );
+        }
     }
 }
