@@ -134,7 +134,8 @@ fn to_consensus_protocol_config(config: &ProtocolConfig, chain: Chain) -> Consen
         config.mysticeti_num_leaders_per_round(),
         config.consensus_bad_nodes_stake_threshold(),
         // TODO: use sui-protocol-config once experiments are done.
-        /* enable_v3 */ true,
+        /* enable_v3 */
+        true,
         /* leader_schedule_running_length */ 300,
     )
 }
