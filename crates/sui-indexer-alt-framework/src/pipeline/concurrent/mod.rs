@@ -30,6 +30,7 @@ use crate::pipeline::processor::processor;
 use crate::store::ConcurrentStore;
 use crate::store::Store;
 
+pub mod backfill;
 mod collector;
 mod commit_watermark;
 mod committer;

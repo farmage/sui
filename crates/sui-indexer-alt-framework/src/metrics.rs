@@ -114,6 +114,7 @@ pub struct IndexerMetrics {
     pub total_pruner_chunks_attempted: IntCounterVec,
     pub total_pruner_chunks_deleted: IntCounterVec,
     pub total_pruner_rows_deleted: IntCounterVec,
+    pub backfill_barrier_timeouts_total: IntCounter,
 
     // Checkpoint lag metrics for the collector.
     pub latest_collected_checkpoint: IntGaugeVec,
@@ -502,6 +503,13 @@ impl IndexerMetrics {
                 name("pruner_rows_deleted"),
                 "Number of rows this pruner successfully deleted",
                 &["pipeline"],
+                registry,
+            )
+            .unwrap(),
+            backfill_barrier_timeouts_total: register_int_counter_with_registry!(
+                name("backfill_barrier_timeouts_total"),
+                "Number of pipeline joins that were missed before a backfill gate's barrier \
+                 fired, each of which will trigger a refetch of the same bucket",
                 registry,
             )
             .unwrap(),
