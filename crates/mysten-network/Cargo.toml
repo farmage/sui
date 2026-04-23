@@ -8,21 +8,20 @@ description = "Mysten's network tooling"
 publish = false
 
 [dependencies]
-anemo.workspace = true
-bcs.workspace = true
-bytes.workspace = true
-eyre.workspace = true
-futures.workspace = true
-http.workspace = true
-multiaddr.workspace = true
-serde.workspace = true
-snap.workspace = true
-tokio = { workspace = true, features = ["sync", "rt", "macros"] }
-tokio-stream.workspace = true
-tonic.workspace = true
-tonic-health.workspace = true
-tower.workspace = true
-tower-http.workspace = true
+anemo = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
+bcs = "0.1.4"
+bytes = {version = "1.5.0", features = ["serde"]}
+eyre = "0.6.8"
+futures = "0.3.28"
+http = "0.2.8"
+multiaddr = "0.17.0"
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+tokio = {version = "1.28.1", features = ["sync", "rt", "macros"]}
+snap = "1.1.0"
+tokio-stream = {version = "0.1.14", features = ["sync", "net"]}
+tonic = {version = "0.10", features = ["transport", "tls"]}
+tonic-health = "0.10"
+tower = {version = "0.4.12", features = ["full", "util", "timeout", "load-shed", "limit"]}
 pin-project-lite = "0.2.13"
-tracing.workspace = true
-workspace-hack.workspace = true
+tower-http = {version = "0.3.4", features = ["cors", "full", "trace", "set-header", "propagate-header"]}
+tracing = "0.1.37"

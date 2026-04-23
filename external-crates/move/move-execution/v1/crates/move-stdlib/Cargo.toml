@@ -11,29 +11,29 @@ publish = false
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 [dependencies]
-move-errmapgen.workspace = true
-move-docgen.workspace = true
-move-command-line-common.workspace = true
-move-prover.workspace = true
-move-vm-types.workspace = true
-move-binary-format.workspace = true
-move-core-types.workspace = true
+move-errmapgen = {path = "../../../../crates/move-errmapgen"}
+move-docgen = {path = "../../../../crates/move-docgen"}
+move-command-line-common = {path = "../../../../crates/move-command-line-common"}
+move-prover = {path = "../../../../crates/move-prover"}
+move-vm-types = {path = "../../../../crates/move-vm-types"}
+move-binary-format = {path = "../../../../crates/move-binary-format"}
 move-vm-runtime = { path = "../move-vm-runtime", package = "move-vm-runtime-v1" }
-log.workspace = true
-walkdir.workspace = true
-smallvec.workspace = true
-sha2.workspace = true
-sha3.workspace = true
-anyhow.workspace = true
-hex.workspace = true
+move-core-types = {path = "../../../../crates/move-core-types"}
+log = {version = "0.4.14", features = ["serde"]}
+walkdir = "2.3.1"
+smallvec = "1.6.1"
+sha2 = "0.9.3"
+sha3 = "0.9.1"
+anyhow = "1.0.52"
+hex = "0.4.3"
 
 [dev-dependencies]
-move-unit-test.workspace = true
-tempfile.workspace = true
-dir-diff.workspace = true
-file_diff.workspace = true
-move-cli.workspace = true
-move-package.workspace = true
+move-unit-test = {path = "../../../../crates/move-unit-test"}
+tempfile = "3.2.0"
+dir-diff = "0.3.2"
+file_diff = "1.0.0"
+move-cli = {path = "../../../../crates/move-cli"}
+move-package = {path = "../../../../crates/move-package"}
 
 [features]
 default = []

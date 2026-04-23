@@ -7,5 +7,4 @@ publish = false
 edition = "2021"
 
 [dependencies]
-serde_yaml.workspace = true
-workspace-hack.workspace = true
+serde_yaml = "0.8.26"

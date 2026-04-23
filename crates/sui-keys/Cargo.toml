@@ -7,19 +7,18 @@ publish = false
 edition = "2021"
 
 [dependencies]
-anyhow.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-signature.workspace = true
-rand.workspace = true
-tiny-bip39.workspace = true
-bip32.workspace = true
-slip10_ed25519.workspace = true
-fastcrypto = { workspace = true, features = ["copy_key"] }
-shared-crypto.workspace = true
-sui-types.workspace = true
-workspace-hack.workspace = true
-regex.workspace = true
+anyhow = "1.0.71"
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+serde_json = {version = "1.0.95", features = ["preserve_order", "arbitrary_precision"]}
+signature = "1.6.0"
+rand = "0.8.5"
+tiny-bip39 = "1.0.0"
+bip32 = "0.4.0"
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126", features = ["copy_key"]}
+slip10_ed25519 = "0.1.3"
+shared-crypto = {path = "../shared-crypto"}
+sui-types = {path = "../sui-types"}
+regex = "1.7.1"
 
 [dev-dependencies]
-tempfile.workspace = true
+tempfile = "3.3.0"

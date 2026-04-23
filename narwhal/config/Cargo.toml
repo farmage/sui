@@ -7,23 +7,22 @@ edition = "2021"
 publish = false
 
 [dependencies]
-match_opt.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-thiserror.workspace = true
-tracing.workspace = true
+match_opt = "0.1.2"
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+serde_json = {version = "1.0.95", features = ["preserve_order", "arbitrary_precision"]}
+thiserror = "1.0.40"
 
-fastcrypto.workspace = true
-fastcrypto-tbls.workspace = true
-mysten-util-mem.workspace = true
+tracing = "0.1.37"
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
+fastcrypto-tbls = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
 crypto = { path = "../crypto", package = "narwhal-crypto" }
-mysten-network.workspace = true
-rand.workspace = true
-workspace-hack.workspace = true
+mysten-util-mem = {path = "../../crates/mysten-util-mem"}
+mysten-network = {path = "../../crates/mysten-network"}
+rand = "0.8.5"
 
 [dev-dependencies]
-insta.workspace = true
-rand.workspace = true
-tempfile.workspace = true
+insta = {version = "1.21.1", features = ["redactions", "yaml", "json"]}
+rand = "0.8.5"
 
 test-utils = { path = "../test-utils", package = "narwhal-test-utils" }
+tempfile = "3.3.0"

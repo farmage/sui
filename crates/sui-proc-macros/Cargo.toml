@@ -10,11 +10,10 @@ edition = "2021"
 proc-macro = true
 
 [dependencies]
-quote.workspace = true
 syn = { version = "2", features = ["full", "fold", "extra-traits"] }
-proc-macro2.workspace = true
-sui-enum-compat-util.workspace = true
-workspace-hack.workspace = true
+quote = "1.0.23"
+proc-macro2 = "1.0.47"
+sui-enum-compat-util = {path = "../sui-enum-compat-util"}
 
 [target.'cfg(msim)'.dependencies]
-msim-macros.workspace = true
+msim-macros = {git = "https://github.com/MystenLabs/mysten-sim.git", rev = "1a52783d6600ecc22e15253a982f77881bd47c77", package = "msim-macros"}

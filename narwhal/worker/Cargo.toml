@@ -7,48 +7,47 @@ edition = "2021"
 publish = false
 
 [dependencies]
-arc-swap.workspace = true
-async-trait.workspace = true
-byteorder.workspace = true
-bytes.workspace = true
-futures.workspace = true
-governor.workspace = true
-rand = { workspace = true, features = ["small_rng"] }
-tap.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["sync", "rt", "macros"] }
-tonic.workspace = true
-tower.workspace = true
-tracing.workspace = true
-itertools.workspace = true
+arc-swap = {version = "1.5.1", features = ["serde"]}
+async-trait = "0.1.61"
+byteorder = "1.4.3"
+bytes = {version = "1.5.0", features = ["serde"]}
+futures = "0.3.28"
+rand = {version = "0.8.5", features = ["small_rng"]}
+governor = "0.6.0"
+tap = "1.0.1"
+tokio = {version = "1.28.1", features = ["sync", "rt", "macros"]}
+thiserror = "1.0.40"
+tonic = {version = "0.10", features = ["transport", "tls"]}
+tower = {version = "0.4.12", features = ["full", "util", "timeout", "load-shed", "limit"]}
+tracing = "0.1.37"
 
 config = { path = "../config", package = "narwhal-config" }
-fastcrypto.workspace = true
+itertools = "0.10.5"
 crypto = { path = "../crypto", package = "narwhal-crypto" }
 network = { path = "../network", package = "narwhal-network" }
 types = { path = "../types", package = "narwhal-types" }
-prometheus.workspace = true
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
 store = { path = "../../crates/typed-store", package = "typed-store" }
 mysten-network = { path = "../../crates/mysten-network"}
 mysten-metrics = { path = "../../crates/mysten-metrics" }
 sui-protocol-config = { path = "../../crates/sui-protocol-config" }
 
-anemo.workspace = true
-anemo-tower.workspace = true
-anyhow.workspace = true
-eyre.workspace = true
-workspace-hack.workspace = true
+prometheus = "0.13.3"
+anemo = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
+anemo-tower = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
+anyhow = "1.0.71"
+eyre = "0.6.8"
 
 [dev-dependencies]
-arc-swap.workspace = true
-rand.workspace = true
-tempfile.workspace = true
+arc-swap = {version = "1.5.1", features = ["serde"]}
+rand = "0.8.5"
 test-utils = { path = "../test-utils", package = "narwhal-test-utils" }
-reqwest.workspace = true
+tempfile = "3.3.0"
 node = { path = "../node", package = "narwhal-node" }
 primary = { path = "../primary", package = "narwhal-primary" }
-telemetry-subscribers.workspace = true
+reqwest = {version = "0.11.20", features = ["blocking", "json", "rustls-tls"], default_features = false}
 storage = { path = "../storage", package = "narwhal-storage" }
+telemetry-subscribers = {path = "../../crates/telemetry-subscribers"}
 
 [features]
 benchmark = []

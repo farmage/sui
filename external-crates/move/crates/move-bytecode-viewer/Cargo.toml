@@ -8,15 +8,15 @@ publish = false
 edition = "2021"
 
 [dependencies]
-clap.workspace = true
-anyhow.workspace = true
-regex.workspace = true
-tui.workspace = true
-crossterm.workspace = true
+clap = {version = "4", features = ["derive"]}
+anyhow = "1.0.52"
+regex = "1.5.5"
+tui = "0.17.0"
 
-move-bytecode-source-map.workspace = true
-move-binary-format.workspace = true
-move-disassembler.workspace = true
+crossterm = "0.21"
+move-bytecode-source-map = {path = "../move-bytecode-source-map"}
+move-binary-format = {path = "../move-binary-format"}
+move-disassembler = {path = "../move-disassembler"}
 
 [features]
 default = []

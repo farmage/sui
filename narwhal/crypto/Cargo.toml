@@ -7,20 +7,19 @@ edition = "2021"
 publish = false
 
 [dependencies]
-fastcrypto.workspace = true
-fastcrypto-tbls.workspace = true
-serde.workspace = true
-shared-crypto.workspace = true
-bcs.workspace = true
-workspace-hack.workspace = true
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
+fastcrypto-tbls = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+shared-crypto = {path = "../../crates/shared-crypto"}
+bcs = "0.1.4"
 
 [features]
 default = []
 [dev-dependencies]
-bincode.workspace = true
-criterion.workspace = true
-hex-literal.workspace = true
-proptest.workspace = true
-proptest-derive.workspace = true
-serde_json.workspace = true
-serde-reflection.workspace = true
+bincode = "1.3.3"
+criterion = {version = "0.5.0", features = ["async", "async_tokio", "html_reports"]}
+hex-literal = "0.3.4"
+proptest = "1.1.0"
+proptest-derive = "0.3.0"
+serde_json = {version = "1.0.95", features = ["preserve_order", "arbitrary_precision"]}
+serde-reflection = "0.3.6"

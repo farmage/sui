@@ -10,18 +10,18 @@ publish = false
 edition = "2021"
 
 [dependencies]
-proptest = { workspace = true, optional = true }
-serde = { workspace = true, features = ["derive", "rc"] }
-smallvec.workspace = true
+proptest = {version = "1.0.0", optional = true}
+serde = {version = "1.0.124", features = ["derive", "rc"]}
 
-bcs.workspace = true
+smallvec = "1.6.1"
 
-move-core-types.workspace = true
-move-binary-format.workspace = true
-move-vm-profiler.workspace = true
+bcs = "0.1.4"
+move-core-types = {path = "../move-core-types"}
+move-binary-format = {path = "../move-binary-format"}
+move-vm-profiler = {path = "../move-vm-profiler"}
 
 [dev-dependencies]
-proptest.workspace = true
+proptest = "1.0.0"
 
 [features]
 default = []

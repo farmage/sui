@@ -7,19 +7,18 @@ authors = ["Mysten Labs <build@mystenlabs.com>"]
 publish = false
 
 [dependencies]
-fdlimit.workspace = true
-indexmap.workspace = true
-itertools.workspace = true
-prometheus.workspace = true
-rand.workspace = true
-tempfile.workspace = true
-tokio = { workspace = true, features = ["sync", "rt", "macros"] }
-tonic.workspace = true
-tracing.workspace = true
-once_cell.workspace = true
+fdlimit = "0.2.1"
+indexmap = {version = "2.1.0", features = ["serde"]}
+itertools = "0.10.5"
+prometheus = "0.13.3"
+rand = "0.8.5"
+tokio = {version = "1.28.1", features = ["sync", "rt", "macros"]}
+tempfile = "3.3.0"
+tonic = {version = "0.10", features = ["transport", "tls"]}
+tracing = "0.1.37"
 
 config = { path = "../config", package = "narwhal-config" }
-fastcrypto.workspace = true
+once_cell = "1.18.0"
 crypto = { path = "../crypto", package = "narwhal-crypto" }
 executor = { path = "../executor", package = "narwhal-executor" }
 network = { path = "../network", package = "narwhal-network" }
@@ -28,11 +27,11 @@ primary = { path = "../primary", package = "narwhal-primary" }
 types = { path = "../types", package = "narwhal-types" }
 worker = { path = "../worker", package = "narwhal-worker" }
 storage = { path = "../storage", package = "narwhal-storage" }
-mysten-metrics.workspace = true
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
 store = { path = "../../crates/typed-store", package = "typed-store" }
-telemetry-subscribers.workspace = true
-mysten-network.workspace = true
-sui-protocol-config.workspace = true
+mysten-metrics = {path = "../../crates/mysten-metrics"}
+telemetry-subscribers = {path = "../../crates/telemetry-subscribers"}
+mysten-network = {path = "../../crates/mysten-network"}
 
-anemo.workspace = true
-workspace-hack.workspace = true
+sui-protocol-config = {path = "../../crates/sui-protocol-config"}
+anemo = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}

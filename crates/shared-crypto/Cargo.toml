@@ -7,9 +7,8 @@ publish = false
 edition = "2021"
 
 [dependencies]
-serde.workspace = true
-serde_repr.workspace = true
-fastcrypto = { workspace = true, features = ["copy_key"] }
-eyre.workspace = true
-bcs.workspace = true
-workspace-hack.workspace = true
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126", features = ["copy_key"]}
+serde_repr = "0.1"
+eyre = "0.6.8"
+bcs = "0.1.4"

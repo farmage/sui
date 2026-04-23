@@ -10,17 +10,17 @@ publish = false
 edition = "2021"
 
 [dependencies]
-petgraph.workspace = true
 
-move-borrow-graph.workspace = true
-move-binary-format.workspace = true
-move-core-types.workspace = true
-move-vm-config.workspace = true
-move-abstract-stack.workspace = true
+petgraph = "0.5.1"
+move-borrow-graph = {path = "../../../../crates/move-borrow-graph"}
+move-binary-format = {path = "../../../../crates/move-binary-format"}
+move-core-types = {path = "../../../../crates/move-core-types"}
+move-vm-config = {path = "../../../../crates/move-vm-config"}
+move-abstract-stack = {path = "../../../../crates/move-abstract-stack"}
 
 [dev-dependencies]
-hex-literal.workspace = true
-invalid-mutations.workspace = true
+hex-literal = "0.3.4"
+invalid-mutations = {path = "../../../../crates/invalid-mutations"}
 
 [features]
 default = []

@@ -7,72 +7,71 @@ publish = false
 edition = "2021"
 
 [dependencies]
-anemo.workspace = true
-anyhow.workspace = true
-bincode.workspace = true
-bcs.workspace = true
-byteorder.workspace = true
-consensus-config.workspace = true
-im.workspace = true
-itertools.workspace = true
-nonempty.workspace = true
-once_cell.workspace = true
-prometheus.workspace = true
-rand.workspace = true
-serde.workspace = true
-serde-name.workspace = true
-thiserror.workspace = true
-tracing.workspace = true
-serde_json.workspace = true
-serde_with.workspace = true
-signature.workspace = true
-static_assertions.workspace = true
-schemars.workspace = true
-tap.workspace = true
-tonic.workspace = true
-strum.workspace = true
-strum_macros.workspace = true
-roaring.workspace = true
-enum_dispatch.workspace = true
-eyre.workspace = true
-indexmap.workspace = true
-derivative.workspace = true
-move-binary-format.workspace = true
-move-bytecode-utils.workspace = true
-move-command-line-common.workspace = true
-move-core-types.workspace = true
-move-disassembler.workspace = true
-move-ir-types.workspace = true
-move-vm-test-utils.workspace = true
-move-vm-types.workspace = true
-move-vm-profiler.workspace = true
+anemo = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
+anyhow = "1.0.71"
+bincode = "1.3.3"
+bcs = "0.1.4"
+byteorder = "1.4.3"
+consensus-config = {path = "../../consensus/config"}
+im = "15"
+itertools = "0.10.5"
+nonempty = "0.9.0"
+once_cell = "1.18.0"
+prometheus = "0.13.3"
+rand = "0.8.5"
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+serde-name = "0.2.1"
+thiserror = "1.0.40"
+tracing = "0.1.37"
+serde_json = {version = "1.0.95", features = ["preserve_order", "arbitrary_precision"]}
+serde_with = {version = "2.1.0", features = ["hex"]}
+signature = "1.6.0"
+static_assertions = "1.1.0"
+schemars = {version = "0.8.10", features = ["either"]}
+tap = "1.0.1"
+tonic = {version = "0.10", features = ["transport", "tls"]}
+strum = {version = "0.24", features = ["derive"]}
+strum_macros = "0.24.3"
+roaring = "0.10.1"
+enum_dispatch = "^0.3"
+eyre = "0.6.8"
+indexmap = {version = "2.1.0", features = ["serde"]}
+derivative = "2.2.0"
+move-binary-format = {path = "../../external-crates/move/crates/move-binary-format"}
+move-bytecode-utils = {path = "../../external-crates/move/crates/move-bytecode-utils"}
+move-command-line-common = {path = "../../external-crates/move/crates/move-command-line-common"}
+move-core-types = {path = "../../external-crates/move/crates/move-core-types"}
+move-disassembler = {path = "../../external-crates/move/crates/move-disassembler"}
+move-ir-types = {path = "../../external-crates/move/crates/move-ir-types"}
+move-vm-test-utils = {path = "../../external-crates/move/crates/move-vm-test-utils"}
+move-vm-types = {path = "../../external-crates/move/crates/move-vm-types"}
 
-narwhal-config.workspace = true
-narwhal-crypto.workspace = true
-sui-protocol-config.workspace = true
-shared-crypto.workspace = true
-mysten-network.workspace = true
-mysten-metrics.workspace = true
-sui-macros.workspace = true
-sui-enum-compat-util.workspace = true
+move-vm-profiler = {path = "../../external-crates/move/crates/move-vm-profiler"}
+narwhal-config = {path = "../../narwhal/config"}
+narwhal-crypto = {path = "../../narwhal/crypto"}
+sui-protocol-config = {path = "../sui-protocol-config"}
+shared-crypto = {path = "../shared-crypto"}
+mysten-network = {path = "../mysten-network"}
+mysten-metrics = {path = "../mysten-metrics"}
+sui-macros = {path = "../sui-macros"}
 
-fastcrypto = { workspace = true, features = ["copy_key"] }
-fastcrypto-tbls.workspace = true
-fastcrypto-zkp.workspace = true
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126", features = ["copy_key"]}
+sui-enum-compat-util = {path = "../sui-enum-compat-util"}
+fastcrypto-tbls = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
 
-typed-store-error.workspace = true
-derive_more.workspace = true
-proptest.workspace = true
-proptest-derive.workspace = true
-workspace-hack.workspace = true
+fastcrypto-zkp = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126", package = "fastcrypto-zkp"}
+typed-store-error = {path = "../typed-store-error"}
+derive_more = "0.99.17"
+proptest = "1.1.0"
+proptest-derive = "0.3.0"
 
 [dev-dependencies]
-bincode.workspace = true
-criterion.workspace = true
-proptest.workspace = true
-proptest-derive.workspace = true
-serde_yaml.workspace = true
-expect-test.workspace = true
+bincode = "1.3.3"
+criterion = {version = "0.5.0", features = ["async", "async_tokio", "html_reports"]}
+proptest = "1.1.0"
+proptest-derive = "0.3.0"
+serde_yaml = "0.8.26"
+expect-test = "1.4.0"
 
 [[bench]]
 name = "accumulator_bench"

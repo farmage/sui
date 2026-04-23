@@ -12,14 +12,13 @@ publish = false
 proc-macro = true
 
 [dependencies]
-proc-macro2.workspace = true
-quote.workspace = true
-syn.workspace = true
-workspace-hack.workspace = true
+proc-macro2 = "1.0.47"
+quote = "1.0.23"
+syn = {version = "1.0.104", features = ["full", "derive", "extra-traits"]}
 
 [dev-dependencies]
-eyre.workspace = true
-rocksdb.workspace = true
-tempfile.workspace = true
-tokio = { workspace = true, features = ["test-util"] }
-typed-store.workspace = true
+eyre = "0.6.8"
+rocksdb = {version = "0.21.0", default-features = false, features = ["snappy", "lz4", "zstd", "zlib", "multi-threaded-cf"]}
+tokio = {version = "1.28.1", features = ["test-util"]}
+tempfile = "3.3.0"
+typed-store = {path = "../typed-store"}

@@ -7,56 +7,55 @@ authors = ["Mysten Labs <build@mystenlabs.com>"]
 publish = false
 
 [dependencies]
-base64.workspace = true
-bcs.workspace = true
-bytes.workspace = true
-derive_builder.workspace = true
-enum_dispatch.workspace = true
-futures.workspace = true
-indexmap.workspace = true
-mockall.workspace = true
-prometheus.workspace = true
-proptest.workspace = true
-proptest-derive.workspace = true
-prost.workspace = true
-rand.workspace = true
-roaring.workspace = true
-serde.workspace = true
-serde_with.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["sync", "rt", "macros"] }
-tonic.workspace = true
-tracing.workspace = true
+base64 = "0.21.2"
+bcs = "0.1.4"
+bytes = {version = "1.5.0", features = ["serde"]}
+derive_builder = "0.12.0"
+enum_dispatch = "^0.3"
+futures = "0.3.28"
+indexmap = {version = "2.1.0", features = ["serde"]}
+mockall = "0.11.4"
+prometheus = "0.13.3"
+proptest = "1.1.0"
+proptest-derive = "0.3.0"
+prost = "0.12.1"
+rand = "0.8.5"
+roaring = "0.10.1"
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+serde_with = {version = "2.1.0", features = ["hex"]}
+tokio = {version = "1.28.1", features = ["sync", "rt", "macros"]}
+thiserror = "1.0.40"
+tonic = {version = "0.10", features = ["transport", "tls"]}
 
-anyhow.workspace = true
+tracing = "0.1.37"
 config = { path = "../config", package = "narwhal-config" }
-fastcrypto.workspace = true
-fastcrypto-tbls.workspace = true
+anyhow = "1.0.71"
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
 crypto = { path = "../crypto", package = "narwhal-crypto" }
-anemo.workspace = true
-sui-protocol-config.workspace = true
-once_cell.workspace = true
+fastcrypto-tbls = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
+anemo = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
+sui-protocol-config = {path = "../../crates/sui-protocol-config"}
 
 store = { path = "../../crates/typed-store", package = "typed-store" }
-mysten-metrics.workspace = true
-mysten-common.workspace = true
-mysten-network.workspace = true
-mysten-util-mem.workspace = true
-workspace-hack.workspace = true
+once_cell = "1.18.0"
+mysten-metrics = {path = "../../crates/mysten-metrics"}
+mysten-common = {path = "../../crates/mysten-common"}
+mysten-network = {path = "../../crates/mysten-network"}
+mysten-util-mem = {path = "../../crates/mysten-util-mem"}
 
 [dev-dependencies]
-criterion.workspace = true
-serde_test.workspace = true
+criterion = {version = "0.5.0", features = ["async", "async_tokio", "html_reports"]}
 test-utils = { path = "../test-utils", package = "narwhal-test-utils" }
+serde_test = "1.0.147"
 
 [target.'cfg(not(target_env = "msvc"))'.build-dependencies]
-protobuf-src.workspace = true
+protobuf-src = "1.1.0"
 
 [build-dependencies]
-prost-build.workspace = true
-rustversion.workspace = true
-tonic-build.workspace = true
-anemo-build.workspace = true
+prost-build = "0.12.1"
+rustversion = "1.0.9"
+tonic-build = {version = "0.10", features = ["prost", "transport"]}
+anemo-build = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
 
 [features]
 default = []

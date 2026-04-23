@@ -10,6 +10,6 @@ publish = ["crates-io"]
 edition = "2021"
 
 [dependencies]
-move-binary-format.workspace = true
-move-core-types.workspace = true
-serde.workspace = true
+move-binary-format = {path = "../move-binary-format"}
+move-core-types = {path = "../move-core-types"}
+serde = {version = "1.0.124", features = ["derive"]}

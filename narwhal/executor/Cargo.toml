@@ -7,37 +7,36 @@ authors = ["Mysten Labs <build@mystenlabs.com>"]
 publish = false
 
 [dependencies]
-async-trait.workspace = true
-bcs.workspace = true
-bincode.workspace = true
-bytes.workspace = true
+async-trait = "0.1.61"
+bcs = "0.1.4"
+bincode = "1.3.3"
 config = { path = "../config", package = "narwhal-config" }
-fastcrypto.workspace = true
-futures.workspace = true
+bytes = {version = "1.5.0", features = ["serde"]}
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
 primary = { path = "../primary", package = "narwhal-primary" }
-serde.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["sync"] }
-tonic.workspace = true
-tracing.workspace = true
-prometheus.workspace = true
+futures = "0.3.28"
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+tokio = {version = "1.28.1", features = ["sync"]}
+thiserror = "1.0.40"
+tonic = {version = "0.10", features = ["transport", "tls"]}
+tracing = "0.1.37"
 storage = { path = "../storage", package = "narwhal-storage" }
-sui-protocol-config.workspace = true
+prometheus = "0.13.3"
 
 types = { path = "../types", package = "narwhal-types" }
 network = { path = "../network", package = "narwhal-network" }
 crypto = { path = "../crypto", package = "narwhal-crypto" }
-mockall.workspace = true
+sui-protocol-config = {path = "../../crates/sui-protocol-config"}
 
-mysten-metrics.workspace = true
+mockall = "0.11.4"
 store = { path = "../../crates/typed-store", package = "typed-store" }
-workspace-hack.workspace = true
+mysten-metrics = {path = "../../crates/mysten-metrics"}
 
 [dev-dependencies]
-indexmap.workspace = true
-tempfile.workspace = true
+indexmap = {version = "2.1.0", features = ["serde"]}
 primary = { path = "../primary", package = "narwhal-primary" }
 node = { path = "../node", package = "narwhal-node" }
 test-utils = { path = "../test-utils", package = "narwhal-test-utils" }
 types = { path = "../types", package = "narwhal-types" }
-telemetry-subscribers.workspace = true
+tempfile = "3.3.0"
+telemetry-subscribers = {path = "../../crates/telemetry-subscribers"}

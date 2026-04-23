@@ -10,7 +10,6 @@ edition = "2021"
 proc-macro = true
 
 [dependencies]
-proc-macro2.workspace = true
-syn.workspace = true
-quote.workspace = true
-workspace-hack.workspace = true
+proc-macro2 = "1.0.47"
+syn = {version = "1.0.104", features = ["full", "derive", "extra-traits"]}
+quote = "1.0.23"

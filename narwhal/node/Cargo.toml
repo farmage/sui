@@ -7,50 +7,49 @@ edition = "2021"
 publish = false
 
 [dependencies]
-arc-swap.workspace = true
-async-trait.workspace = true
-bytes.workspace = true
-cfg-if.workspace = true
+arc-swap = {version = "1.5.1", features = ["serde"]}
+async-trait = "0.1.61"
+bytes = {version = "1.5.0", features = ["serde"]}
 # clap.workspace = true
 clap = { version = "4", features = ["derive"] }
-futures.workspace = true
-rand.workspace = true
-thiserror.workspace = true
-tokio = { workspace = true, features = ["full"] }
-tokio-stream.workspace = true
-tracing.workspace = true
-tracing-subscriber.workspace = true
-url.workspace = true
-axum.workspace = true
+cfg-if = "1.0.0"
+futures = "0.3.28"
+rand = "0.8.5"
+tokio = {version = "1.28.1", features = ["full"]}
+thiserror = "1.0.40"
+tokio-stream = {version = "0.1.14", features = ["sync", "net"]}
+tracing = "0.1.37"
+tracing-subscriber = {version = "0.3.15", default-features = false, features = ["std", "smallvec", "fmt", "ansi", "time", "json", "registry", "env-filter"]}
+url = "2.3.1"
 
 config = { path = "../config", package = "narwhal-config" }
-fastcrypto.workspace = true
+axum = {version = "0.6.6", default-features = false, features = ["headers", "tokio", "http1", "http2", "json", "matched-path", "original-uri", "form", "query", "ws"]}
 crypto = { path = "../crypto", package = "narwhal-crypto" }
 executor = { path = "../executor", package = "narwhal-executor" }
 network = { path = "../network", package = "narwhal-network" }
 primary = { path = "../primary", package = "narwhal-primary" }
-prometheus.workspace = true
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
 storage = { path = "../storage", package = "narwhal-storage" }
 types = { path = "../types", package = "narwhal-types" }
 worker = { path = "../worker", package = "narwhal-worker" }
-eyre.workspace = true
-sui-keys.workspace = true
-sui-types.workspace = true
-sui-protocol-config.workspace = true
+prometheus = "0.13.3"
+eyre = "0.6.8"
+sui-keys = {path = "../../crates/sui-keys"}
+sui-types = {path = "../../crates/sui-types"}
 
-mysten-metrics.workspace = true
-mysten-network.workspace = true
-telemetry-subscribers.workspace = true
+sui-protocol-config = {path = "../../crates/sui-protocol-config"}
+mysten-metrics = {path = "../../crates/mysten-metrics"}
+mysten-network = {path = "../../crates/mysten-network"}
 
-anemo.workspace = true
-reqwest.workspace = true
-workspace-hack.workspace = true
+telemetry-subscribers = {path = "../../crates/telemetry-subscribers"}
+anemo = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
+reqwest = {version = "0.11.20", features = ["blocking", "json", "rustls-tls"], default_features = false}
 
 [dev-dependencies]
-pretty_assertions.workspace = true
-serde-reflection.workspace = true
-serde_yaml.workspace = true
+pretty_assertions = "1.3.0"
+serde-reflection = "0.3.6"
 test-utils = { path = "../test-utils", package = "narwhal-test-utils" }
+serde_yaml = "0.8.26"
 
 [features]
 benchmark = ["worker/benchmark", "primary/benchmark"]

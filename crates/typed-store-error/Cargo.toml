@@ -8,7 +8,6 @@ edition = "2021"
 publish = false
 
 [dependencies]
-serde.workspace = true
-thiserror.workspace = true
-workspace-hack.workspace = true
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+thiserror = "1.0.40"
 

@@ -7,12 +7,11 @@ edition = "2021"
 publish = false
 
 [dependencies]
-fastcrypto.workspace = true
-mysten-network.workspace = true
-rand.workspace = true
-serde.workspace = true
-shared-crypto.workspace = true
-workspace-hack.workspace = true
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
+mysten-network = {path = "../../crates/mysten-network"}
+rand = "0.8.5"
+serde = {version = "1.0.144", features = ["derive", "rc"]}
+shared-crypto = {path = "../../crates/shared-crypto"}
 
 [dev-dependencies]
-insta.workspace = true
+insta = {version = "1.21.1", features = ["redactions", "yaml", "json"]}

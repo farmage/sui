@@ -10,20 +10,19 @@ rust-version = "1.56.1"
 publish = false
 
 [dependencies]
-cfg-if.workspace = true
-hashbrown = { workspace = true, optional = true }
-mysten-util-mem-derive.workspace = true
-impl-trait-for-tuples.workspace = true
-fastcrypto = { workspace = true }
-fastcrypto-tbls.workspace = true
-indexmap.workspace = true
-roaring.workspace = true
-ed25519-consensus.workspace = true
+hashbrown = {version = "0.12", optional = true}
+cfg-if = "1.0.0"
+mysten-util-mem-derive = {path = "../mysten-util-mem-derive"}
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
+impl-trait-for-tuples = "0.2.0"
+fastcrypto-tbls = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
+indexmap = {version = "2.1.0", features = ["serde"]}
+roaring = "0.10.1"
 
-smallvec = { workspace = true, optional = true }
-parking_lot = { workspace = true, optional = true }
-once_cell.workspace = true
-workspace-hack.workspace = true
+smallvec = {version = "1.10.0", optional = true}
+parking_lot = {version = "0.12.1", optional = true}
+ed25519-consensus = {version = "2.0.1", features = ["serde"]}
+once_cell = "1.18.0"
 
 [features]
 default = ["std", "hashbrown", "smallvec", "estimate-heapsize"]

@@ -7,65 +7,64 @@ publish = false
 edition = "2021"
 
 [dependencies]
-anyhow.workspace = true
-async-trait.workspace = true
-backoff.workspace = true
-bcs.workspace = true
-bytes.workspace = true
+anyhow = "1.0.71"
+async-trait = "0.1.61"
+backoff = {version = "0.4.0", features = ["futures", "futures-core", "pin-project-lite", "tokio", "tokio_1"]}
+bcs = "0.1.4"
 config = { path = "../config", package = "narwhal-config" }
-cfg-if.workspace = true
-futures.workspace = true
-governor.workspace = true
-itertools.workspace = true
-once_cell.workspace = true
-parking_lot.workspace = true
-prometheus.workspace = true
-rand = { workspace = true, features = ["small_rng"] }
-thiserror.workspace = true
-tokio = { workspace = true, features = ["sync", "rt", "macros", "time", "test-util"] }
-tokio-stream.workspace = true
-tower.workspace = true
-tracing.workspace = true
-tap.workspace = true
+bytes = {version = "1.5.0", features = ["serde"]}
+cfg-if = "1.0.0"
+futures = "0.3.28"
+governor = "0.6.0"
+itertools = "0.10.5"
+once_cell = "1.18.0"
+parking_lot = "0.12.1"
+rand = {version = "0.8.5", features = ["small_rng"]}
+prometheus = "0.13.3"
+tokio = {version = "1.28.1", features = ["sync", "rt", "macros", "time", "test-util"]}
+thiserror = "1.0.40"
+tokio-stream = {version = "0.1.14", features = ["sync", "net"]}
+tower = {version = "0.4.12", features = ["full", "util", "timeout", "load-shed", "limit"]}
+tracing = "0.1.37"
 
-fastcrypto.workspace = true
-fastcrypto-tbls.workspace = true
+tap = "1.0.1"
+fastcrypto = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
 crypto = { path = "../crypto", package = "narwhal-crypto" }
 network = { path = "../network", package = "narwhal-network" }
 types = { path = "../types", package = "narwhal-types" }
 storage = { path = "../storage", package = "narwhal-storage" }
 store = { path = "../../crates/typed-store", package = "typed-store" }
-sui-macros.workspace = true
-mysten-network.workspace = true
-sui-protocol-config.workspace = true
+fastcrypto-tbls = {git = "https://github.com/MystenLabs/fastcrypto", rev = "ea66012b860d9dd152abb7f2156275698ee91126"}
+sui-macros = {path = "../../crates/sui-macros"}
+mysten-network = {path = "../../crates/mysten-network"}
 
-mysten-common.workspace = true
-mysten-metrics.workspace = true
+sui-protocol-config = {path = "../../crates/sui-protocol-config"}
+mysten-common = {path = "../../crates/mysten-common"}
 
-anemo.workspace = true
-anemo-tower.workspace = true
-workspace-hack.workspace = true
+mysten-metrics = {path = "../../crates/mysten-metrics"}
+anemo = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
+anemo-tower = {git = "https://github.com/mystenlabs/anemo.git", rev = "26d415eb9aa6a2417be3c03c57d6e93c30bd1ad7"}
 
 [dev-dependencies]
-dashmap.workspace = true
-arc-swap.workspace = true
-async-trait.workspace = true
-bincode.workspace = true
-criterion.workspace = true
-futures.workspace = true
+dashmap = "5.4.0"
+arc-swap = {version = "1.5.1", features = ["serde"]}
+async-trait = "0.1.61"
+bincode = "1.3.3"
+criterion = {version = "0.5.0", features = ["async", "async_tokio", "html_reports"]}
 executor = { path = "../executor", package = "narwhal-executor" }
-indexmap.workspace = true
-itertools.workspace = true
-mockall.workspace = true
+futures = "0.3.28"
+indexmap = {version = "2.1.0", features = ["serde"]}
+itertools = "0.10.5"
 node = { path = "../node", package = "narwhal-node" }
-proptest.workspace = true
-tempfile.workspace = true
+mockall = "0.11.4"
+proptest = "1.1.0"
 test-utils = { path = "../test-utils", package = "narwhal-test-utils" }
-tracing.workspace = true
+tempfile = "3.3.0"
 worker = { path = "../worker", package = "narwhal-worker" }
 storage = { path = "../storage", package = "narwhal-storage" }
-reqwest.workspace = true
-telemetry-subscribers.workspace = true
+tracing = "0.1.37"
+reqwest = {version = "0.11.20", features = ["blocking", "json", "rustls-tls"], default_features = false}
+telemetry-subscribers = {path = "../../crates/telemetry-subscribers"}
 
 [features]
 benchmark = []
