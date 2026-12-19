@@ -1312,7 +1312,13 @@ async fn accept_own_certificate_before_primary_network_ready() {
         .into_iter()
         .find(|h| h.author() == authority_id)
         .unwrap();
-    let own_cert = fixture.certificate(&latest_protocol_version(), &header);
+    let mut own_cert = fixture.certificate(&latest_protocol_version(), &header);
+    own_cert.set_signature_verification_state(SignatureVerificationState::VerifiedDirectly(
+        own_cert
+            .aggregated_signature()
+            .expect("Invalid Signature")
+            .clone(),
+    ));
 
     // Must not fail with DagError::ShuttingDown even though primary network is not ready yet.
     synchronizer
