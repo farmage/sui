@@ -33,6 +33,56 @@ use types::{
 type PkG = groups::bls12381::G2Element;
 type EncG = groups::bls12381::G2Element;
 
+// Committees up to this size skip weight reduction so every validator keeps its stake.
+const RANDOM_BEACON_NO_REDUCTION_MAX_VALIDATORS: usize = 16;
+
+// Returns the nodes and threshold passed to DKG. Small committees keep the original weights and
+// threshold; larger committees use the reduced weights and the threshold of the reduced set.
+fn dkg_nodes_and_threshold(
+    nodes: Vec<nodes::Node<EncG>>,
+    authority_id: u16,
+    validity_threshold: u16,
+    allowed_delta: u16,
+) -> Result<(nodes::Nodes<EncG>, u16), String> {
+    let num_validators = nodes.len();
+    if num_validators < 3 {
+        return Err(format!(
+            "random beacon: committee of {num_validators} validators is too small for DKG (minimum 3)"
+        ));
+    }
+    let reduce = num_validators > RANDOM_BEACON_NO_REDUCTION_MAX_VALIDATORS;
+    if !reduce {
+        if let Some(node) = nodes.iter().find(|node| node.weight == 0) {
+            return Err(format!(
+                "random beacon: validator {} has zero stake, all validators need positive weight for DKG",
+                node.id
+            ));
+        }
+    }
+    let nodes = nodes::Nodes::new(nodes)
+        .map_err(|err| format!("random beacon: error while initializing Nodes: {err:?}"))?;
+    let (nodes, t) = if reduce {
+        nodes.reduce(validity_threshold, allowed_delta)
+    } else {
+        (nodes, validity_threshold)
+    };
+    if nodes.total_weight() <= t as u32 {
+        return Err(format!(
+            "random beacon: total_weight={} does not exceed threshold t={t} for DKG",
+            nodes.total_weight()
+        ));
+    }
+    let authority_weight = nodes
+        .node_id_to_node(authority_id)
+        .map_or(0, |node| node.weight);
+    if authority_weight == 0 {
+        return Err(format!(
+            "random beacon: authority_id={authority_id} has zero weight after reduction, cannot run DKG"
+        ));
+    }
+    Ok((nodes, t))
+}
+
 #[cfg(test)]
 #[path = "tests/state_handler_tests.rs"]
 pub mod state_handler_tests;
@@ -149,20 +199,21 @@ impl RandomnessState {
                 weight: *stake as u16,
             })
             .collect();
-        let nodes = match nodes::Nodes::new(nodes) {
-            Ok(nodes) => nodes,
-            Err(err) => {
-                error!("random beacon: error while initializing Nodes: {err:?}");
-                return None;
-            }
-        };
-        let (nodes, t) = nodes.reduce(
+        let (nodes, t) = match dkg_nodes_and_threshold(
+            nodes,
+            authority_id.0,
             committee
                 .validity_threshold()
                 .try_into()
                 .expect("validity threshold should fit in u16"),
             protocol_config.random_beacon_reduction_allowed_delta(),
-        );
+        ) {
+            Ok(nodes_and_threshold) => nodes_and_threshold,
+            Err(err) => {
+                error!("random beacon: {err}");
+                return None;
+            }
+        };
         let total_weight = nodes.total_weight();
         let num_nodes = nodes.num_nodes();
         let prefix_str = format!(
