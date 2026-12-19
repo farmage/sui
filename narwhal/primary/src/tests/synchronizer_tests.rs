@@ -1218,3 +1218,138 @@ async fn gc_suspended_certificates_v2() {
     // Suspended and missing certificates are cleared.
     assert_eq!(synchronizer.get_suspended_stats().await, (0, 0));
 }
+
+#[tokio::test]
+async fn accept_own_certificate_before_primary_network_ready() {
+    use async_trait::async_trait;
+    use tokio::sync::mpsc;
+    use types::{
+        FetchCertificatesRequest, FetchCertificatesResponse, PrimaryToPrimary,
+        PrimaryToPrimaryServer, RequestVoteRequest, RequestVoteResponse, SendCertificateRequest,
+        SendCertificateResponse, SendRandomnessPartialSignaturesRequest,
+    };
+
+    struct TestPrimaryServer {
+        tx: mpsc::UnboundedSender<Certificate>,
+    }
+
+    #[async_trait]
+    impl PrimaryToPrimary for TestPrimaryServer {
+        async fn send_certificate(
+            &self,
+            request: anemo::Request<SendCertificateRequest>,
+        ) -> Result<anemo::Response<SendCertificateResponse>, anemo::rpc::Status> {
+            let _ = self.tx.send(request.into_body().certificate);
+            Ok(anemo::Response::new(SendCertificateResponse {
+                accepted: true,
+            }))
+        }
+
+        async fn request_vote(
+            &self,
+            _request: anemo::Request<RequestVoteRequest>,
+        ) -> Result<anemo::Response<RequestVoteResponse>, anemo::rpc::Status> {
+            unimplemented!()
+        }
+
+        async fn send_randomness_partial_signatures(
+            &self,
+            _request: anemo::Request<SendRandomnessPartialSignaturesRequest>,
+        ) -> Result<anemo::Response<()>, anemo::rpc::Status> {
+            unimplemented!()
+        }
+
+        async fn fetch_certificates(
+            &self,
+            _request: anemo::Request<FetchCertificatesRequest>,
+        ) -> Result<anemo::Response<FetchCertificatesResponse>, anemo::rpc::Status> {
+            unimplemented!()
+        }
+    }
+
+    const NUM_AUTHORITIES: usize = 4;
+    let fixture = CommitteeFixture::builder()
+        .randomize_ports(true)
+        .committee_size(NonZeroUsize::new(NUM_AUTHORITIES).unwrap())
+        .build();
+    let committee = fixture.committee();
+    let worker_cache = fixture.worker_cache();
+    let mut authorities = fixture.authorities();
+    let primary = authorities.next().unwrap();
+    let authority_id = primary.id();
+    let metrics = Arc::new(PrimaryMetrics::new(&Registry::new()));
+    let primary_channel_metrics = PrimaryChannelMetrics::new(&Registry::new());
+    let client = NetworkClient::new_from_keypair(&primary.network_keypair());
+
+    let (tx_certificate_fetcher, _rx_certificate_fetcher) = test_utils::test_channel!(1);
+    let (tx_new_certificates, mut rx_new_certificates) = test_utils::test_channel!(4);
+    let (tx_parents, _rx_parents) = test_utils::test_channel!(4);
+    let (_tx_consensus_round_updates, rx_consensus_round_updates) =
+        watch::channel(ConsensusRound::default());
+    let (certificate_store, payload_store) = create_db_stores();
+
+    // Construct Synchronizer before client.set_primary_network(...) is called.
+    let synchronizer = Arc::new(Synchronizer::new(
+        authority_id,
+        committee.clone(),
+        latest_protocol_version(),
+        worker_cache,
+        /* gc_depth */ 50,
+        client.clone(),
+        certificate_store,
+        payload_store,
+        tx_certificate_fetcher,
+        tx_new_certificates,
+        tx_parents,
+        rx_consensus_round_updates,
+        metrics,
+        &primary_channel_metrics,
+    ));
+
+    // Create an immediate own certificate and accept it while get_primary_network() is still waiting.
+    let header = fixture
+        .headers(&latest_protocol_version())
+        .into_iter()
+        .find(|h| h.author() == authority_id)
+        .unwrap();
+    let own_cert = fixture.certificate(&latest_protocol_version(), &header);
+
+    // Must not fail with DagError::ShuttingDown even though primary network is not ready yet.
+    synchronizer
+        .accept_own_certificate(own_cert.clone())
+        .await
+        .expect("accept_own_certificate should not return ShuttingDown before network is set");
+    let accepted = rx_new_certificates.recv().await.unwrap();
+    assert_eq!(accepted.digest(), own_cert.digest());
+
+    // Delay get_primary_network() past multiple poll intervals.
+    tokio::time::sleep(Duration::from_millis(250)).await;
+
+    let own_network = primary.new_network(anemo::Router::new());
+    let mut peer_networks = Vec::new();
+    let mut peer_receivers = Vec::new();
+    for peer in authorities {
+        let (tx, rx) = mpsc::unbounded_channel();
+        let router = anemo::Router::new()
+            .add_rpc_service(PrimaryToPrimaryServer::new(TestPrimaryServer { tx }));
+        let peer_network = peer.new_network(router);
+        let peer_id = anemo::PeerId(peer.network_keypair().public().0.to_bytes());
+        own_network
+            .connect_with_peer_id(peer.address().to_anemo_address().unwrap(), peer_id)
+            .await
+            .unwrap();
+        peer_networks.push(peer_network);
+        peer_receivers.push(rx);
+    }
+    assert_eq!(peer_receivers.len(), NUM_AUTHORITIES - 1);
+
+    client.set_primary_network(own_network.clone());
+
+    for mut rx in peer_receivers {
+        let received = tokio::time::timeout(Duration::from_secs(5), rx.recv())
+            .await
+            .expect("timed out waiting for peer to receive own certificate")
+            .expect("peer channel closed");
+        assert_eq!(received.digest(), own_cert.digest());
+    }
+}

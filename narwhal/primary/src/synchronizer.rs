@@ -368,8 +368,14 @@ impl Synchronizer {
         let highest_processed_round = certificate_store.highest_round_number();
         let highest_created_certificate = certificate_store.last_round(authority_id).unwrap();
         let gc_round = rx_consensus_round_updates.borrow().gc_round;
-        let (tx_own_certificate_broadcast, _rx_own_certificate_broadcast) =
-            broadcast::channel(CHANNEL_CAPACITY);
+        let (tx_own_certificate_broadcast, _) = broadcast::channel(CHANNEL_CAPACITY);
+        let own_certificate_receivers: Vec<_> = committee
+            .others_primaries_by_id(authority_id)
+            .into_iter()
+            .map(|(name, _, network_key)| {
+                (name, network_key, tx_own_certificate_broadcast.subscribe())
+            })
+            .collect();
         let (tx_certificate_acceptor, mut rx_certificate_acceptor) = channel_with_total(
             CHANNEL_CAPACITY,
             &primary_channel_metrics.tx_certificate_acceptor,
@@ -554,16 +560,12 @@ impl Synchronizer {
                     return;
                 };
                 let mut senders = inner_senders.certificate_senders.lock();
-                for (name, _, network_key) in inner_senders
-                    .committee
-                    .others_primaries_by_id(inner_senders.authority_id)
-                    .into_iter()
-                {
+                for (name, network_key, rx_own_certificate_broadcast) in own_certificate_receivers {
                     senders.spawn(Self::push_certificates(
                         network.clone(),
                         name,
                         network_key,
-                        tx_own_certificate_broadcast.subscribe(),
+                        rx_own_certificate_broadcast,
                     ));
                 }
                 if let Some(cert) = highest_created_certificate {
