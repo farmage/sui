@@ -451,17 +451,18 @@ fn dkg_zero_stake_small_committee_rejected() {
 #[test]
 fn dkg_result_is_deterministic_across_input_order() {
     let stakes = [1u16, 5, 10, 2];
-    let mut reversed = dkg_test_nodes(&stakes);
+    let nodes = dkg_test_nodes(&stakes);
+    let mut reversed = nodes.clone();
     reversed.reverse();
-    let (a, ta) = dkg_nodes_and_threshold(
-        dkg_test_nodes(&stakes),
-        1,
-        dkg_test_validity_threshold(&stakes),
-        800,
-    )
-    .unwrap();
-    let (b, tb) =
-        dkg_nodes_and_threshold(reversed, 1, dkg_test_validity_threshold(&stakes), 800).unwrap();
+    let validity = dkg_test_validity_threshold(&stakes);
+    let (a, ta) = dkg_nodes_and_threshold(nodes, 1, validity, 800).unwrap();
+    let (b, tb) = dkg_nodes_and_threshold(reversed, 1, validity, 800).unwrap();
     assert_eq!(ta, tb);
-    assert_eq!(dkg_test_weights(&a), dkg_test_weights(&b));
+    assert_eq!(a, b);
+    let full_nodes = |ns: &nodes::Nodes<EncG>| {
+        ns.iter()
+            .map(|node| (node.id, node.weight, node.pk.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(full_nodes(&a), full_nodes(&b));
 }
